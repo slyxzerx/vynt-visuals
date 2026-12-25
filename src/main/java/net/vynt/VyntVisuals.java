@@ -66,11 +66,10 @@ public class VyntVisuals implements ClientModInitializer {
         HudRenderCallback.EVENT.register((g, delta) -> render(g));
     }
 
-    private static void panel(GuiGraphics g, String text, int x, int y) {
+    private static void pill(GuiGraphics g, String text, int x, int y, int textColor) {
         var font = Minecraft.getInstance().font;
-        g.fill(x, y, x + font.width(text) + 10, y + 14, 0xA0120E20);
-        g.fill(x, y, x + 2, y + 14, color());
-        g.drawString(font, text, x + 6, y + 3, 0xFFFFFFFF, true);
+        VyntScreen.round(g, x, y, font.width(text) + 16, 18, 6, 0xE60D0B14);
+        g.drawString(font, text, x + 8, y + 5, textColor, false);
     }
 
     private static void key(GuiGraphics g, String label, KeyMapping k, int x, int y, int w) {
@@ -82,15 +81,21 @@ public class VyntVisuals implements ClientModInitializer {
         Minecraft mc = Minecraft.getInstance();
         var p = mc.player;
         if (p == null || mc.options.hideGui) return;
-        int y = 6;
-        if (on(0)) { panel(g, "VYNT VISUALS", 6, y); y += 18; }
-        if (on(1)) { panel(g, mc.getFps() + " FPS", 6, y); y += 18; }
+        int top = 6;
+        String info = p.getName().getString();
+        if (on(1)) info += "   " + mc.getFps() + " fps";
+        var net = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(p.getUUID());
+        if (net != null) info += "   " + net.getLatency() + " ms";
+        if (on(3)) info += "   " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
+        int brand = on(0) ? mc.font.width("VYNT") + 20 : 0;
+        int x0 = (g.guiWidth() - brand - mc.font.width(info) - 16) / 2;
+        if (on(0)) pill(g, "VYNT", x0, top, color());
+        pill(g, info, x0 + brand, top, 0xFFEEEBF8);
         if (on(2)) {
-            panel(g, String.format("XYZ %d %d %d  %s", p.getBlockX(), p.getBlockY(), p.getBlockZ(),
-                    p.getDirection().getName()), 6, y);
-            y += 18;
+            String pos = String.format("x %d  y %d  z %d   %.1f bps", p.getBlockX(), p.getBlockY(), p.getBlockZ(),
+                    Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) * 20);
+            pill(g, pos, (g.guiWidth() - mc.font.width(pos) - 16) / 2, top + 21, 0xFFEEEBF8);
         }
-        if (on(3)) panel(g, LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")), 6, y);
         if (on(4)) {
             int x = 6, ky = g.guiHeight() - 72;
             key(g, "W", mc.options.keyUp, x + 22, ky, 20);
