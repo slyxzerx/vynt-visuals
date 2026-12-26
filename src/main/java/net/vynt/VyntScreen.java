@@ -7,10 +7,11 @@ import org.lwjgl.glfw.GLFW;
 
 public class VyntScreen extends Screen {
     private static final int W = 390, H = 224, SIDE = 92;
-    private static final String[] TABS = {"Интерфейс", "Игрок", "Прицел", "Темы"};
-    private static final int[][] MODULES = {{0, 1, 2, 3}, {4, 5}, {6}, {}};
+    private static final String[] TABS = {"Интерфейс", "Игрок", "Бой", "Темы"};
+    private static final int[][] MODULES = {{0, 1, 2, 3, 11}, {4, 5, 8, 9}, {6, 7, 10}, {}};
     private static final String[] HINTS = {"Капсула HIKARY", "Аватар, FPS, пинг", "Позиция и скорость", "Часы в капсуле",
-            "WASD и пробел", "Надетые вещи", "Свой крестик"};
+            "WASD и пробел", "Надетые вещи", "Свой крестик",
+            "Здоровье врага", "Эффекты и время", "Клики в секунду", "Частицы удара", "Скрыть ник и XYZ"};
     private static final String[] COLOR_NAMES = {"Фиолетовый", "Голубой", "Зелёный", "Розовый", "Красный", "Оранжевый"};
     private static int tab;
     private final float[] knob = new float[HINTS.length];
@@ -72,7 +73,7 @@ public class VyntScreen extends Screen {
             Ui.text(g, TABS[i], x + 18, tabY(i) + 6, active ? 0xFFFFFFFF : 0xFF8A849E);
         }
         Ui.text(g, TABS[tab], x + SIDE + 10, y + 12, 0xFFEEEBF8);
-        String name = minecraft.getUser().getName();
+        String name = VyntVisuals.on(11) ? "Скрыт" : minecraft.getUser().getName();
         Ui.text(g, name, x + W - 10 - Ui.width(name), y + 12, 0xFFA49DBD);
         text(g, "ПКМ по HUD", x + 8, y + H - 14, 0.75f, 0xFF55506A);
 

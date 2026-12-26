@@ -19,13 +19,13 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 public class VyntVisuals implements ClientModInitializer {
-    static final String[] NAMES = {"Логотип", "Профиль", "Координаты", "Время", "Клавиши", "Броня", "Прицел"};
+    static final String[] NAMES = {"Логотип", "Профиль", "Координаты", "Время", "Клавиши", "Броня", "Прицел", "Цель", "Зелья", "CPS", "Удары", "Стример"};
     static final int[] COLORS = {0xFF8B5CF6, 0xFF4FD8EB, 0xFF4ADE80, 0xFFF472B6, 0xFFFF5C74, 0xFFFFB347};
     static final Properties config = new Properties();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("vyntvisuals.properties");
 
     static boolean on(int i) {
-        return Boolean.parseBoolean(config.getProperty("m" + i, "true"));
+        return Boolean.parseBoolean(config.getProperty("m" + i, String.valueOf(i != 11)));
     }
 
     static int color() {
@@ -47,6 +47,7 @@ public class VyntVisuals implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Extra.init();
         if (Files.exists(FILE)) {
             try (var in = Files.newInputStream(FILE)) {
                 config.load(in);

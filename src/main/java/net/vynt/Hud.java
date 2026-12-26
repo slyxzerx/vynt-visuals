@@ -14,7 +14,7 @@ import java.time.format.DateTimeFormatter;
 final class Hud {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-    private static final int[][] BOUNDS = new int[6][4];
+    private static final int[][] BOUNDS = new int[12][4];
     private static int dragging = -1, grabX, grabY;
 
     private static float number(String key, float fallback) {
@@ -93,13 +93,13 @@ final class Hud {
     private static void profile(GuiGraphics g, net.minecraft.client.player.LocalPlayer p) {
         Minecraft mc = Minecraft.getInstance();
         var entry = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(p.getUUID());
-        String name = p.getName().getString(), tag = "Player";
+        String name = VyntVisuals.on(11) ? "Скрыт" : p.getName().getString(), tag = "Player";
         String fps = mc.getFps() + "fps", ping = (entry == null ? 0 : entry.getLatency()) + "ms";
         int w = 30 + Ui.width(name) + 6 + Ui.width(tag) + 8 + 22 + Ui.width(fps) + 22 + Ui.width(ping) + 8;
         int[] b = place(g, 1, w, 20, 0.62f, 0.02f);
         Ui.box(g, b[0], b[1], w, 20, 8, bg(1));
         int x = b[0] + 6, y = b[1] + 6;
-        Ui.face(g, p.getSkin().texture(), x, b[1] + 3, 14);
+        if (!VyntVisuals.on(11)) Ui.face(g, p.getSkin().texture(), x, b[1] + 3, 14);
         x += 20;
         Ui.text(g, name, x, y, ink(1));
         x += Ui.width(name) + 6;
@@ -118,6 +118,48 @@ final class Hud {
         Ui.text(g, label, x + (w - Ui.width(label)) / 2, y + 6, k.isDown() ? 0xFFFFFFFF : ink(4));
     }
 
+    private static net.minecraft.world.entity.LivingEntity target;
+    private static long seen;
+
+    private static void target(GuiGraphics g, boolean editing) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.crosshairPickEntity instanceof net.minecraft.world.entity.LivingEntity living) {
+            target = living;
+            seen = System.currentTimeMillis();
+        }
+        boolean live = target != null && target.isAlive() && target.level() == mc.level && System.currentTimeMillis() - seen < 2000;
+        if (!live && !editing) return;
+        String name = !live ? "Цель" : VyntVisuals.on(11) && target instanceof net.minecraft.world.entity.player.Player
+                ? "Игрок" : target.getName().getString();
+        float health = live ? target.getHealth() : 20, max = live ? target.getMaxHealth() : 20;
+        String hp = String.format("%.1f HP", health);
+        int w = Math.max(120, Ui.width(name) + Ui.width(hp) + 30);
+        int[] b = place(g, 7, w, 32, 0.6f, 0.62f);
+        Ui.box(g, b[0], b[1], w, 32, 9, bg(7));
+        Ui.text(g, name, b[0] + 10, b[1] + 7, ink(7));
+        Ui.text(g, hp, b[0] + w - 10 - Ui.width(hp), b[1] + 7, VyntVisuals.color());
+        Ui.box(g, b[0] + 10, b[1] + 21, w - 20, 5, 2.5f, 0x60808080);
+        float part = Math.max(0, Math.min(1, health / Math.max(1, max)));
+        if (part > 0) Ui.box(g, b[0] + 10, b[1] + 21, (w - 20) * part, 5, 2.5f, VyntVisuals.color());
+    }
+
+    private static void effects(GuiGraphics g, net.minecraft.client.player.LocalPlayer p, boolean editing) {
+        var lines = new java.util.ArrayList<String>();
+        for (var e : p.getActiveEffects()) {
+            int sec = e.getDuration() / 20;
+            lines.add(e.getEffect().value().getDisplayName().getString() + " " + (e.getAmplifier() + 1) + "   "
+                    + (e.isInfiniteDuration() ? "∞" : String.format("%d:%02d", sec / 60, sec % 60)));
+        }
+        if (lines.isEmpty() && editing) lines.add("Эффекты");
+        if (lines.isEmpty()) return;
+        int w = 40;
+        for (String line : lines) w = Math.max(w, Ui.width(line) + 20);
+        int h = lines.size() * 13 + 8;
+        int[] b = place(g, 8, w, h, 0.01f, 0.35f);
+        Ui.box(g, b[0], b[1], w, h, 8, bg(8));
+        for (int n = 0; n < lines.size(); n++) Ui.text(g, lines.get(n), b[0] + 10, b[1] + 6 + n * 13, ink(8));
+    }
+
     static void render(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         var p = mc.player;
@@ -132,8 +174,12 @@ final class Hud {
 
         if (VyntVisuals.on(0)) pill(g, 0, "logo", "HIKARY", 0.28f, 0.02f);
         if (VyntVisuals.on(1)) profile(g, p);
-        if (VyntVisuals.on(2)) pill(g, 2, "xyz", p.getBlockX() + "  " + p.getBlockY() + "  " + p.getBlockZ(), 0.5f, 0.11f);
+        if (VyntVisuals.on(2)) pill(g, 2, "xyz", VyntVisuals.on(11) ? "скрыты" : p.getBlockX() + "  " + p.getBlockY() + "  " + p.getBlockZ(), 0.5f, 0.11f);
         if (VyntVisuals.on(3)) pill(g, 3, "time", LocalTime.now().format(CLOCK), 0.8f, 0.02f);
+        int cps = Extra.cps();
+        if (VyntVisuals.on(9)) pill(g, 9, "time", cps + " CPS", 0.02f, 0.72f);
+        if (VyntVisuals.on(7)) target(g, editing);
+        if (VyntVisuals.on(8)) effects(g, p, editing);
         if (VyntVisuals.on(4)) {
             int[] b = place(g, 4, 70, 64, 0.02f, 0.97f);
             key(g, "W", mc.options.keyUp, b[0] + 24, b[1], 22);
