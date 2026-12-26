@@ -14,6 +14,75 @@ final class World {
     private static final Random R = new Random();
     private static long last = System.currentTimeMillis();
 
+    private static net.minecraft.world.entity.LivingEntity marked;
+    private static long markedAt;
+
+    /** Target ESP: кольцо вокруг цели. Только пока цель видна, сквозь стены не показывается. */
+    static void esp(GuiGraphics g) {
+        Minecraft mc = Minecraft.getInstance();
+        long now = System.currentTimeMillis();
+        if (mc.crosshairPickEntity instanceof net.minecraft.world.entity.LivingEntity living) {
+            marked = living;
+            markedAt = now;
+        }
+        if (marked == null || mc.player == null || !marked.isAlive() || marked.level() != mc.level
+                || now - markedAt > 2000 || marked.isInvisible() || !mc.player.hasLineOfSight(marked)) return;
+        var camera = mc.gameRenderer.getMainCamera();
+        var cam = camera.getPosition();
+        var inverse = new Quaternionf(camera.rotation()).conjugate();
+        double focal = g.guiHeight() / 2.0 / Math.tan(Math.toRadians(mc.options.fov().get()) / 2);
+        var pos = marked.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+        double time = now / 1000.0, radius = marked.getBbWidth() * 0.9;
+        double height = pos.y + marked.getBbHeight() * (0.5 + 0.45 * Math.sin(time * 2.5));
+        int style = Math.floorMod(Sky.index("esp", 0), STYLES.length), rgb = VyntVisuals.color() & 0xFFFFFF;
+        double h = marked.getBbHeight();
+        if (style == 2) {
+            float[] c = project(pos.x, pos.y + h / 2, pos.z, cam, inverse, focal, g);
+            if (c == null) return;
+            float r = Math.min(60, c[2] * 0.55f);
+            for (int n = 0; n < 4; n++) {
+                double a = time * 2 + n * Math.PI / 2;
+                float x = c[0] + (float) Math.cos(a) * r, y = c[1] + (float) Math.sin(a) * r;
+                for (double side : new double[]{2.5, -2.5}) {
+                    line(g, x, y, x + (float) Math.cos(a + side) * r / 2, y + (float) Math.sin(a + side) * r / 2, 0xFF000000 | rgb);
+                }
+            }
+            return;
+        }
+        int trails = style == 0 ? 1 : style == 4 ? 2 : style == 1 ? 3 : 6;
+        for (int t = 0; t < trails; t++) {
+            float[] previous = null;
+            int steps = style == 0 ? 36 : style == 3 ? 1 : 16;
+            for (int n = 0; n <= steps; n++) {
+                double a = time * 3 + t * Math.PI * 2 / trails + n * Math.PI / 18;
+                double y = pos.y + h * switch (style) {
+                    case 0 -> 0.5 + 0.45 * Math.sin(time * 2.5);
+                    case 1 -> 0.5 + 0.35 * Math.sin(a + t * 2);
+                    case 3 -> 0.5 + 0.3 * Math.sin(time * 2 + t);
+                    default -> (time * 0.5 + n / 40.0) % 1;
+                };
+                float[] point = project(pos.x + Math.cos(a) * radius, y, pos.z + Math.sin(a) * radius, cam, inverse, focal, g);
+                if (point != null) {
+                    int alpha = 40 + n * 215 / Math.max(1, steps);
+                    if (style == 3) {
+                        float d = Math.min(8, point[2] * 0.1f);
+                        Ui.box(g, point[0] - d / 2, point[1] - d / 2, d, d, d / 2, 0xFF000000 | rgb);
+                        break;
+                    }
+                    if (previous != null) line(g, previous[0], previous[1], point[0], point[1], alpha << 24 | rgb);
+                    if (style == 1 && n == steps) {
+                        float d = Math.min(10, point[2] * 0.14f);
+                        Ui.box(g, point[0] - d, point[1] - d, d * 2, d * 2, d, 0x40000000 | rgb);
+                        Ui.box(g, point[0] - d / 2, point[1] - d / 2, d, d, d / 2, 0xFFFFFFFF);
+                    }
+                }
+                previous = point;
+            }
+        }
+    }
+
+    static final String[] STYLES = {"Кольцо", "Призраки", "Маркер", "Орбита", "Спираль"};
+
     static void render(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         int mode = Sky.index("world", 0);
@@ -73,7 +142,7 @@ final class World {
         }
     }
 
-    private static float[] project(double x, double y, double z, net.minecraft.world.phys.Vec3 cam,
+    static float[] project(double x, double y, double z, net.minecraft.world.phys.Vec3 cam,
                                    Quaternionf inverse, double focal, GuiGraphics g) {
         Vector3f v = new Vector3f((float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z)).rotate(inverse);
         float depth = -v.z;
@@ -98,7 +167,7 @@ final class World {
         }
     }
 
-    private static void line(GuiGraphics g, float x1, float y1, float x2, float y2, int color) {
+    static void line(GuiGraphics g, float x1, float y1, float x2, float y2, int color) {
         float length = (float) Math.hypot(x2 - x1, y2 - y1);
         g.pose().pushPose();
         g.pose().translate(x1, y1, 0);

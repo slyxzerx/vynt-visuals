@@ -8,10 +8,10 @@ import org.lwjgl.glfw.GLFW;
 public class VyntScreen extends Screen {
     private static final int W = 390, H = 224, SIDE = 92;
     private static final String[] TABS = {"Интерфейс", "Игрок", "Бой", "Темы", "Профили", "Мир", "Небо"};
-    private static final int[][] MODULES = {{0, 1, 2, 3, 11}, {4, 5, 8, 9, 12}, {6, 7, 10}, {}, {}, {}, {}};
+    private static final int[][] MODULES = {{0, 1, 2, 3, 11}, {4, 5, 8, 9, 12}, {6, 7, 10, 13, 14, 15, 16}, {}, {}, {}, {}};
     private static final String[] HINTS = {"Капсула HIKARY", "Аватар, FPS, пинг", "Позиция и скорость", "Часы в капсуле",
             "WASD и пробел", "Надетые вещи", "Свой крестик",
-            "Здоровье врага", "Эффекты и время", "Клики в секунду", "Частицы удара", "Скрыть ник и XYZ", "27 слотов"};
+            "Здоровье врага", "Эффекты и время", "Клики в секунду", "Частицы удара", "Скрыть ник и XYZ", "27 слотов", "ПКМ: сменить вид", "Круг от прыжка", "След за вами", "Цифры урона"};
     private static final String[] SLOTS = {"Профиль 1", "Профиль 2", "Профиль 3"};
     private static final String[] WORLD = {"Выключено", "Кубики", "Сердечки", "Звёзды", "Точки", "Кометы", "Метеориты"};
     private static final String[] COLOR_NAMES = {"Фиолетовый", "Голубой", "Зелёный", "Розовый", "Красный", "Оранжевый"};
@@ -85,7 +85,7 @@ public class VyntScreen extends Screen {
             boolean on = VyntVisuals.on(i);
             knob[i] += ((on ? 1 : 0) - knob[i]) * step;
             round(g, cx, cy, 140, 40, 7, inside(mx, my, cx, cy, 140, 40) ? 0xFF1E1B29 : 0xFF15131D);
-            Ui.text(g, VyntVisuals.NAMES[i], cx + 8, cy + 9, on ? 0xFFFFFFFF : 0xFF9A94AE);
+            Ui.text(g, i == 13 ? "ESP: " + World.STYLES[Math.floorMod(Sky.index("esp", 0), World.STYLES.length)] : VyntVisuals.NAMES[i], cx + 8, cy + 9, on ? 0xFFFFFFFF : 0xFF9A94AE);
             text(g, HINTS[i], cx + 8, cy + 25, 0.75f, 0xFF6E6885);
             round(g, cx + 114, cy + 8, 19, 10, 5, on ? accent : 0xFF3A3648);
             round(g, cx + 115 + Math.round(knob[i] * 9), cy + 9, 8, 8, 4, 0xFFFFFFFF);
@@ -121,6 +121,14 @@ public class VyntScreen extends Screen {
             for (int n = 0; n < SLOTS.length; n++) {
                 if (inside(mx, my, cardX(n), cardY(n), 140, 40)) {
                     VyntVisuals.profile(n, button == 1);
+                    return true;
+                }
+            }
+        }
+        if (button == 1 && tab == 2) {
+            for (int n = 0; n < MODULES[tab].length; n++) {
+                if (MODULES[tab][n] == 13 && inside(mx, my, cardX(n), cardY(n), 140, 40)) {
+                    VyntVisuals.set("esp", String.valueOf((Sky.index("esp", 0) + 1) % World.STYLES.length));
                     return true;
                 }
             }
