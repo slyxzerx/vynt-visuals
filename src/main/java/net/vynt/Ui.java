@@ -35,6 +35,23 @@ final class Ui {
         g.pose().popPose();
     }
 
+    /** Закрывает углы квадрата цветом фона, чтобы картинка стала круглой. */
+    static void circleMask(GuiGraphics g, int x, int y, int size, int color) {
+        float s = (float) Minecraft.getInstance().getWindow().getGuiScale();
+        int d = Math.round(size * s);
+        double r = d / 2.0;
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(1 / s, 1 / s, 1);
+        for (int row = 0; row < d; row++) {
+            double dy = r - row - 0.5;
+            int in = (int) Math.round(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
+            g.fill(0, row, in, row + 1, color);
+            g.fill(d - in, row, d, row + 1, color);
+        }
+        g.pose().popPose();
+    }
+
     private static Component styled(String text) {
         return Component.literal(text).withStyle(FONT);
     }

@@ -9,7 +9,7 @@ public class VyntScreen extends Screen {
     private static final int W = 390, H = 224, SIDE = 92;
     private static final String[] TABS = {"Интерфейс", "Игрок", "Прицел", "Темы"};
     private static final int[][] MODULES = {{0, 1, 2, 3}, {4, 5}, {6}, {}};
-    private static final String[] HINTS = {"Название и ник", "Счётчик кадров", "Позиция и скорость", "Часы в капсуле",
+    private static final String[] HINTS = {"Капсула HIKARY", "Аватар, FPS, пинг", "Позиция и скорость", "Часы в капсуле",
             "WASD и пробел", "Надетые вещи", "Свой крестик"};
     private static final String[] COLOR_NAMES = {"Фиолетовый", "Голубой", "Зелёный", "Розовый", "Красный", "Оранжевый"};
     private static int tab;
