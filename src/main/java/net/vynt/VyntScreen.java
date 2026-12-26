@@ -26,6 +26,7 @@ public class VyntScreen extends Screen {
         Ui.box(g, x, y, w, h, r, color);
     }
 
+    boolean covers(double mx, double my) { return inside(mx, my, left(), top(), W, H); }
     private int left() { return (width - W) / 2; }
     private int top() { return (height - H) / 2; }
     private int cardX(int n) { return left() + SIDE + 8 + (n % 2) * 146; }
@@ -73,7 +74,7 @@ public class VyntScreen extends Screen {
         Ui.text(g, TABS[tab], x + SIDE + 10, y + 12, 0xFFEEEBF8);
         String name = minecraft.getUser().getName();
         Ui.text(g, name, x + W - 10 - Ui.width(name), y + 12, 0xFFA49DBD);
-        text(g, "HUD тяни мышкой", x + 8, y + H - 14, 0.75f, 0xFF55506A);
+        text(g, "ПКМ по HUD", x + 8, y + H - 14, 0.75f, 0xFF55506A);
 
         for (int n = 0; n < MODULES[tab].length; n++) {
             int i = MODULES[tab][n], cx = cardX(n), cy = cardY(n);
@@ -114,26 +115,7 @@ public class VyntScreen extends Screen {
                 return true;
             }
         }
-        boolean inWindow = inside(mx, my, left(), top(), W, H);
-        return !inWindow && Hud.press(mx, my);
-    }
-
-    @Override
-    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        Hud.drag(mx, my, width, height);
-        return true;
-    }
-
-    @Override
-    public boolean mouseReleased(double mx, double my, int button) {
-        Hud.release();
-        return true;
-    }
-
-    @Override
-    public void onClose() {
-        Hud.release();
-        super.onClose();
+        return false;
     }
 
     @Override

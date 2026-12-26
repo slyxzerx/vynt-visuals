@@ -2,6 +2,9 @@ package net.vynt;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -59,5 +62,16 @@ public class VyntVisuals implements ClientModInitializer {
             }
         });
         HudRenderCallback.EVENT.register((g, delta) -> Hud.render(g));
+        ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (!(screen instanceof ChatScreen || screen instanceof VyntScreen)) return;
+            ScreenMouseEvents.allowMouseClick(screen).register((s, mx, my, button) ->
+                    (s instanceof VyntScreen v && v.covers(mx, my)) || !Hud.press(mx, my, button));
+            ScreenMouseEvents.allowMouseRelease(screen).register((s, mx, my, button) -> {
+                Hud.release();
+                return true;
+            });
+            ScreenEvents.afterRender(screen).register((s, g, mx, my, delta) -> Hud.popup(g));
+            ScreenEvents.remove(screen).register(s -> Hud.close());
+        });
     }
 }
