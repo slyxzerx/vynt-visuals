@@ -4,6 +4,7 @@
   "version": "${version}",
   "name": "HIKARY Visuals",
   "environment": "client",
+  "mixins": ["hikary.mixins.json"],
   "entrypoints": { "client": ["net.vynt.VyntVisuals"] },
   "depends": { "minecraft": "1.21.4", "fabricloader": ">=0.16.0", "fabric-api": "*", "java": ">=21" }
 }

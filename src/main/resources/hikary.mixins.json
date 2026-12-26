@@ -1,0 +1,1 @@
+{"required":true,"package":"net.vynt.mixin","compatibilityLevel":"JAVA_21","client":["LevelMixin","FogMixin"],"injectors":{"defaultRequire":0}}

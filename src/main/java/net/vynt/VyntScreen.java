@@ -7,13 +7,13 @@ import org.lwjgl.glfw.GLFW;
 
 public class VyntScreen extends Screen {
     private static final int W = 390, H = 224, SIDE = 92;
-    private static final String[] TABS = {"Интерфейс", "Игрок", "Бой", "Темы", "Профили", "Мир"};
-    private static final int[][] MODULES = {{0, 1, 2, 3, 11}, {4, 5, 8, 9, 12}, {6, 7, 10}, {}, {}, {}};
+    private static final String[] TABS = {"Интерфейс", "Игрок", "Бой", "Темы", "Профили", "Мир", "Небо"};
+    private static final int[][] MODULES = {{0, 1, 2, 3, 11}, {4, 5, 8, 9, 12}, {6, 7, 10}, {}, {}, {}, {}};
     private static final String[] HINTS = {"Капсула HIKARY", "Аватар, FPS, пинг", "Позиция и скорость", "Часы в капсуле",
             "WASD и пробел", "Надетые вещи", "Свой крестик",
             "Здоровье врага", "Эффекты и время", "Клики в секунду", "Частицы удара", "Скрыть ник и XYZ", "27 слотов"};
     private static final String[] SLOTS = {"Профиль 1", "Профиль 2", "Профиль 3"};
-    private static final String[] WORLD = {"Выключено", "Звёзды", "Сердечки", "Огоньки", "Кометы", "Метеориты"};
+    private static final String[] WORLD = {"Выключено", "Кубики", "Сердечки", "Звёзды", "Точки", "Кометы", "Метеориты"};
     private static final String[] COLOR_NAMES = {"Фиолетовый", "Голубой", "Зелёный", "Розовый", "Красный", "Оранжевый"};
     private static int tab;
     private final float[] knob = new float[HINTS.length];
@@ -56,6 +56,7 @@ public class VyntScreen extends Screen {
         float open = Math.min(1f, (now - opened) / 160f);
         int accent = VyntVisuals.color(), x = left(), y = top();
 
+        renderBlurredBackground();
         g.fill(0, 0, width, height, 0x40000000);
         g.pose().pushPose();
         g.pose().translate(0, (1 - open) * (1 - open) * 14, 300);
@@ -99,7 +100,10 @@ public class VyntScreen extends Screen {
             }
         }
         if (tab >= 4) {
-            String[] labels = tab == 4 ? SLOTS : WORLD;
+            String[] labels = tab == 4 ? SLOTS : tab == 5 ? WORLD : new String[]{
+                    "Небо: " + Sky.NAMES[Math.floorMod(Sky.index("sky", 0), Sky.NAMES.length)],
+                    "Туман: " + Sky.NAMES[Math.floorMod(Sky.index("fog", 0), Sky.NAMES.length)],
+                    "Дальность: " + Math.round(Sky.distance() * 100) + "%"};
             for (int n = 0; n < labels.length; n++) {
                 int cx = cardX(n), cy = cardY(n);
                 boolean active = tab == 5 && VyntVisuals.config.getProperty("world", "0").equals(String.valueOf(n));
@@ -122,6 +126,19 @@ public class VyntScreen extends Screen {
             }
         }
         if (button != 0) return false;
+        if (tab == 6) {
+            for (int n = 0; n < 3; n++) {
+                if (!inside(mx, my, cardX(n), cardY(n), 140, 40)) continue;
+                if (n == 2) {
+                    int next = Math.round(Sky.distance() * 100) - 20;
+                    VyntVisuals.set("dist", String.valueOf(next < 20 ? 100 : next));
+                } else {
+                    String key = n == 0 ? "sky" : "fog";
+                    VyntVisuals.set(key, String.valueOf((Sky.index(key, 0) + 1) % Sky.NAMES.length));
+                }
+                return true;
+            }
+        }
         if (tab == 5) {
             for (int n = 0; n < WORLD.length; n++) {
                 if (inside(mx, my, cardX(n), cardY(n), 140, 40)) {
