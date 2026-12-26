@@ -52,7 +52,7 @@ final class PulseFeatures {
             g.fill(cx + 3, cy + 6, cx + 8, cy + 8, color);
         }
 
-        if (VyntVisuals.on(22)) renderDynamicCrosshair(g, mc);
+        if (VyntVisuals.on(21)) renderDynamicCrosshair(g, mc);
 
         // Low-health edge pulse. The overlay is deliberately subtle and fades with health.
         if (VyntVisuals.on(18)) {

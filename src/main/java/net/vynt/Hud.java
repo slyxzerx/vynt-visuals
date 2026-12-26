@@ -14,7 +14,7 @@ import java.time.format.DateTimeFormatter;
 final class Hud {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-    private static final int[][] BOUNDS = new int[13][4];
+    private static final int[][] BOUNDS = new int[16][4];
     private static int dragging = -1, grabX, grabY;
 
     private static float number(String key, float fallback) {
@@ -196,6 +196,54 @@ final class Hud {
         done(g);
     }
 
+    private static void saturation(GuiGraphics g, net.minecraft.client.player.LocalPlayer p, boolean editing) {
+        int food = p.getFoodData().getFoodLevel();
+        float sat = p.getFoodData().getSaturationLevel();
+        if (!editing && food >= 20 && sat >= 20) return;
+        String value = "Еда " + food + "/20  •  Насыщение " + String.format(java.util.Locale.ROOT, "%.1f", sat);
+        int w = Ui.width(value) + 20;
+        int[] b = place(g, 13, w, 22, 0.02f, 0.82f);
+        Ui.box(g, b[0], b[1], w, 22, 7, bg(13));
+        Ui.text(g, value, b[0] + 10, b[1] + 7, food <= 6 ? 0xFFFF626F : ink(13));
+        done(g);
+    }
+
+    private static void cooldowns(GuiGraphics g, net.minecraft.client.player.LocalPlayer p, boolean editing) {
+        ItemStack main = p.getMainHandItem();
+        float cooldown = p.getCooldowns().getCooldownPercent(main, 0);
+        if (main.isEmpty() || (!editing && cooldown <= 0.001f)) return;
+        String label = main.getHoverName().getString() + "  " + Math.round(cooldown * 100) + "%";
+        int w = Ui.width(label) + 20;
+        int[] b = place(g, 14, w, 25, 0.5f, 0.88f);
+        Ui.box(g, b[0], b[1], w, 25, 7, bg(14));
+        Ui.text(g, label, b[0] + 10, b[1] + 5, ink(14));
+        Ui.box(g, b[0] + 10, b[1] + 17, w - 20, 3, 1.5f, 0x60444444);
+        if (cooldown > 0) Ui.box(g, b[0] + 10, b[1] + 17, (w - 20) * cooldown, 3, 1.5f, VyntVisuals.color());
+        done(g);
+    }
+
+    private static void armorNotifier(GuiGraphics g, net.minecraft.client.player.LocalPlayer p, boolean editing) {
+        String[] names = {"Шлем", "Нагрудник", "Поножи", "Ботинки"};
+        EquipmentSlot[] slots = ARMOR;
+        java.util.ArrayList<String> low = new java.util.ArrayList<>();
+        for (int i = 0; i < slots.length; i++) {
+            ItemStack stack = p.getItemBySlot(slots[i]);
+            if (stack.isEmpty() || !stack.isDamageableItem()) continue;
+            int remaining = stack.getMaxDamage() - stack.getDamageValue();
+            int percent = Math.round(100f * remaining / stack.getMaxDamage());
+            if (percent <= 20) low.add(names[i] + " " + percent + "%");
+        }
+        if (low.isEmpty() && !editing) return;
+        if (low.isEmpty()) low.add("Броня: состояние");
+        int w = 110;
+        for (String line : low) w = Math.max(w, Ui.width(line) + 18);
+        int h = low.size() * 13 + 10;
+        int[] b = place(g, 15, w, h, 0.98f, 0.38f);
+        Ui.box(g, b[0], b[1], w, h, 7, bg(15));
+        for (int i = 0; i < low.size(); i++) Ui.text(g, low.get(i), b[0] + 9, b[1] + 6 + i * 13, 0xFFFF747D);
+        done(g);
+    }
+
     static void render(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         var p = mc.player;
@@ -221,6 +269,9 @@ final class Hud {
         if (VyntVisuals.on(9)) pill(g, 9, "time", cps + " CPS", 0.02f, 0.72f);
         if (VyntVisuals.on(7)) target(g, editing);
         if (VyntVisuals.on(8)) effects(g, p, editing);
+        if (VyntVisuals.on(22)) saturation(g, p, editing);
+        if (VyntVisuals.on(23)) cooldowns(g, p, editing);
+        if (VyntVisuals.on(24)) armorNotifier(g, p, editing);
         PulseFeatures.render(g);
         if (VyntVisuals.on(12)) {
             int[] b = place(g, 12, 170, 62, 0.99f, 0.97f);
