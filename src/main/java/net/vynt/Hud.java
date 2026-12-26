@@ -14,7 +14,7 @@ import java.time.format.DateTimeFormatter;
 final class Hud {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-    private static final int[][] BOUNDS = new int[12][4];
+    private static final int[][] BOUNDS = new int[13][4];
     private static int dragging = -1, grabX, grabY;
 
     private static float number(String key, float fallback) {
@@ -28,16 +28,23 @@ final class Hud {
     private static int[] place(GuiGraphics g, int i, int w, int h, float fx, float fy) {
         int x = Math.round(number("x" + i, fx) * (g.guiWidth() - w));
         int y = Math.round(number("y" + i, fy) * (g.guiHeight() - h));
-        BOUNDS[i] = new int[]{x, y, w, h};
+        float k = number("s" + i, 100) / 100;
+        x = Math.round(number("x" + i, fx) * (g.guiWidth() - w * k));
+        y = Math.round(number("y" + i, fy) * (g.guiHeight() - h * k));
+        BOUNDS[i] = new int[]{x, y, Math.round(w * k), Math.round(h * k)};
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(k, k, 1);
+        g.pose().translate(-x, -y, 0);
+        Ui.zoom = k;
         if (Minecraft.getInstance().screen instanceof VyntScreen || Minecraft.getInstance().screen instanceof ChatScreen) {
             Ui.box(g, x - 2, y - 2, w + 4, h + 4, 8, 0x60000000 | (VyntVisuals.color() & 0xFFFFFF));
         }
-        return BOUNDS[i];
+        return new int[]{x, y, w, h};
     }
 
     private static final int BG = 0xF00C0B11;
     private static final int[] BACKS = {0x0C0B11, 0x1B1430, 0x0B1B2B, 0x102318, 0x2A0F18, 0xF2F0F8};
-    private static final int[] ALPHAS = {20, 40, 60, 80, 100};
     private static int popup = -1, popupX, popupY;
 
     private static int pick(String key, int fallback, int size) {
@@ -45,12 +52,33 @@ final class Hud {
     }
 
     private static int bg(int i) {
-        int alpha = ALPHAS[pick("a" + i, 4, ALPHAS.length)] * 240 / 100;
+        int alpha = Math.round((100 - number("t" + i, 5)) * 2.55f);
         return alpha << 24 | BACKS[pick("c" + i, 0, BACKS.length)];
+    }
+
+    private static int sliding = -1;
+
+    private static void slider(GuiGraphics g, String label, float value, float min, float max, int y) {
+        Ui.text(g, label + ": " + Math.round(value) + "%", popupX + 8, popupY + y, 0xFFA49DBD);
+        float part = Math.max(0, Math.min(1, (value - min) / (max - min)));
+        Ui.box(g, popupX + 8, popupY + y + 15, 124, 4, 2, 0xFF2A2638);
+        Ui.box(g, popupX + 8, popupY + y + 15, 4 + 120 * part, 4, 2, VyntVisuals.color());
+        Ui.box(g, popupX + 8 + 116 * part, popupY + y + 13, 8, 8, 4, 0xFFFFFFFF);
+    }
+
+    private static void slide(double mx) {
+        float part = (float) Math.max(0, Math.min(1, (mx - popupX - 8) / 124));
+        if (sliding == 0) VyntVisuals.config.setProperty("t" + popup, String.valueOf(Math.round(part * 100)));
+        else VyntVisuals.config.setProperty("s" + popup, String.valueOf(Math.round(50 + part * 150)));
     }
 
     private static int ink(int i) {
         return pick("c" + i, 0, BACKS.length) == 5 ? 0xFF15131D : 0xFFEEEBF8;
+    }
+
+    private static void done(GuiGraphics g) {
+        g.pose().popPose();
+        Ui.zoom = 1;
     }
 
     private static void icon(GuiGraphics g, String type, int x, int y) {
@@ -88,12 +116,13 @@ final class Hud {
         Ui.box(g, b[0], b[1], b[2], b[3], 8, bg(i));
         icon(g, type, b[0] + 8, b[1] + 5);
         Ui.text(g, value, b[0] + 23, b[1] + 6, ink(i));
+        done(g);
     }
 
     private static void profile(GuiGraphics g, net.minecraft.client.player.LocalPlayer p) {
         Minecraft mc = Minecraft.getInstance();
         var entry = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(p.getUUID());
-        String name = VyntVisuals.on(11) ? "Скрыт" : p.getName().getString(), tag = "Player";
+        String name = VyntVisuals.on(11) ? "Скрыт" : p.getName().getString(), tag = !VyntVisuals.on(11) && "slyxzerx".equalsIgnoreCase(p.getName().getString()) ? "Admin" : "Player";
         String fps = mc.getFps() + "fps", ping = (entry == null ? 0 : entry.getLatency()) + "ms";
         int w = 30 + Ui.width(name) + 6 + Ui.width(tag) + 8 + 22 + Ui.width(fps) + 22 + Ui.width(ping) + 8;
         int[] b = place(g, 1, w, 20, 0.62f, 0.02f);
@@ -111,6 +140,7 @@ final class Hud {
         x += Ui.width(fps) + 22;
         icon(g, "ping", x, b[1] + 5);
         Ui.text(g, ping, x + 14, y, ink(1));
+        done(g);
     }
 
     private static void key(GuiGraphics g, String label, KeyMapping k, int x, int y, int w) {
@@ -141,6 +171,7 @@ final class Hud {
         Ui.box(g, b[0] + 10, b[1] + 21, w - 20, 5, 2.5f, 0x60808080);
         float part = Math.max(0, Math.min(1, health / Math.max(1, max)));
         if (part > 0) Ui.box(g, b[0] + 10, b[1] + 21, (w - 20) * part, 5, 2.5f, VyntVisuals.color());
+        done(g);
     }
 
     private static void effects(GuiGraphics g, net.minecraft.client.player.LocalPlayer p, boolean editing) {
@@ -158,6 +189,7 @@ final class Hud {
         int[] b = place(g, 8, w, h, 0.01f, 0.35f);
         Ui.box(g, b[0], b[1], w, h, 8, bg(8));
         for (int n = 0; n < lines.size(); n++) Ui.text(g, lines.get(n), b[0] + 10, b[1] + 6 + n * 13, ink(8));
+        done(g);
     }
 
     static void render(GuiGraphics g) {
@@ -180,6 +212,17 @@ final class Hud {
         if (VyntVisuals.on(9)) pill(g, 9, "time", cps + " CPS", 0.02f, 0.72f);
         if (VyntVisuals.on(7)) target(g, editing);
         if (VyntVisuals.on(8)) effects(g, p, editing);
+        if (VyntVisuals.on(12)) {
+            int[] b = place(g, 12, 170, 62, 0.99f, 0.97f);
+            Ui.box(g, b[0], b[1], b[2], b[3], 8, bg(12));
+            for (int n = 0; n < 27; n++) {
+                ItemStack item = p.getInventory().getItem(9 + n);
+                int ix = b[0] + 5 + (n % 9) * 18, iy = b[1] + 5 + (n / 9) * 18;
+                g.renderItem(item, ix, iy);
+                g.renderItemDecorations(mc.font, item, ix, iy);
+            }
+            done(g);
+        }
         if (VyntVisuals.on(4)) {
             int[] b = place(g, 4, 70, 64, 0.02f, 0.97f);
             key(g, "W", mc.options.keyUp, b[0] + 24, b[1], 22);
@@ -187,6 +230,7 @@ final class Hud {
             key(g, "S", mc.options.keyDown, b[0] + 24, b[1] + 22, 22);
             key(g, "D", mc.options.keyRight, b[0] + 48, b[1] + 22, 22);
             key(g, "SPACE", mc.options.keyJump, b[0], b[1] + 44, 70);
+            done(g);
         }
         if (VyntVisuals.on(5)) {
             boolean any = false;
@@ -199,6 +243,7 @@ final class Hud {
                     g.renderItem(item, b[0] + 5, b[1] + 4 + n * 20);
                     g.renderItemDecorations(mc.font, item, b[0] + 5, b[1] + 4 + n * 20);
                 }
+                done(g);
             }
         }
         if (VyntVisuals.on(6) && mc.options.getCameraType().isFirstPerson() && !editing) {
@@ -211,13 +256,13 @@ final class Hud {
     }
 
     static boolean press(double mx, double my, int button) {
-        if (popup >= 0 && mx >= popupX && mx < popupX + 130 && my >= popupY && my < popupY + 78) {
-            for (int n = 0; n < ALPHAS.length; n++) {
-                if (mx >= popupX + 8 + n * 23 && mx < popupX + 30 + n * 23 && my >= popupY + 18 && my < popupY + 32)
-                    VyntVisuals.set("a" + popup, String.valueOf(n));
+        if (popup >= 0 && mx >= popupX && mx < popupX + 140 && my >= popupY && my < popupY + 106) {
+            if (my < popupY + 56) {
+                sliding = my < popupY + 30 ? 0 : 1;
+                slide(mx);
             }
             for (int n = 0; n < BACKS.length; n++) {
-                if (mx >= popupX + 8 + n * 19 && mx < popupX + 24 + n * 19 && my >= popupY + 52 && my < popupY + 68)
+                if (mx >= popupX + 8 + n * 21 && mx < popupX + 24 + n * 21 && my >= popupY + 80)
                     VyntVisuals.set("c" + popup, String.valueOf(n));
             }
             return true;
@@ -229,8 +274,8 @@ final class Hud {
                 if (button == 1) {
                     var window = Minecraft.getInstance().getWindow();
                     popup = i;
-                    popupX = Math.max(0, Math.min((int) mx, window.getGuiScaledWidth() - 130));
-                    popupY = Math.max(0, Math.min((int) my, window.getGuiScaledHeight() - 78));
+                    popupX = Math.max(0, Math.min((int) mx, window.getGuiScaledWidth() - 140));
+                    popupY = Math.max(0, Math.min((int) my, window.getGuiScaledHeight() - 106));
                 } else if (button == 0) {
                     dragging = i;
                     grabX = (int) mx - b[0];
@@ -242,22 +287,18 @@ final class Hud {
         return false;
     }
 
-    static void popup(GuiGraphics g) {
+    static void popup(GuiGraphics g, int mx) {
         if (popup < 0) return;
+        if (sliding >= 0) slide(mx);
         g.pose().pushPose();
         g.pose().translate(0, 0, 500);
-        Ui.box(g, popupX, popupY, 130, 78, 9, 0xFA15131D);
-        Ui.text(g, "Прозрачность фона", popupX + 8, popupY + 5, 0xFFA49DBD);
-        for (int n = 0; n < ALPHAS.length; n++) {
-            boolean active = pick("a" + popup, 4, ALPHAS.length) == n;
-            Ui.box(g, popupX + 8 + n * 23, popupY + 18, 21, 14, 5, active ? VyntVisuals.color() : 0xFF2A2638);
-            String label = String.valueOf(100 - ALPHAS[n]);
-            Ui.text(g, label, popupX + 18 + n * 23 - Ui.width(label) / 2, popupY + 21, 0xFFFFFFFF);
-        }
-        Ui.text(g, "Цвет фона", popupX + 8, popupY + 39, 0xFFA49DBD);
+        Ui.box(g, popupX, popupY, 140, 106, 9, 0xFA15131D);
+        slider(g, "Прозрачность", number("t" + popup, 5), 0, 100, 5);
+        slider(g, "Размер", number("s" + popup, 100), 50, 200, 31);
+        Ui.text(g, "Цвет фона", popupX + 8, popupY + 62, 0xFFA49DBD);
         for (int n = 0; n < BACKS.length; n++) {
-            if (pick("c" + popup, 0, BACKS.length) == n) Ui.box(g, popupX + 6 + n * 19, popupY + 50, 20, 20, 10, VyntVisuals.color());
-            Ui.box(g, popupX + 8 + n * 19, popupY + 52, 16, 16, 8, 0xFF000000 | BACKS[n]);
+            if (pick("c" + popup, 0, BACKS.length) == n) Ui.box(g, popupX + 6 + n * 21, popupY + 80, 20, 20, 10, VyntVisuals.color());
+            Ui.box(g, popupX + 8 + n * 21, popupY + 82, 16, 16, 8, 0xFF000000 | BACKS[n]);
         }
         g.pose().popPose();
     }
@@ -277,6 +318,8 @@ final class Hud {
     }
 
     static void release() {
+        if (sliding >= 0 && popup >= 0) VyntVisuals.set("world", VyntVisuals.config.getProperty("world", "0"));
+        sliding = -1;
         if (dragging >= 0) VyntVisuals.set("x" + dragging, VyntVisuals.config.getProperty("x" + dragging, "0.5"));
         dragging = -1;
     }

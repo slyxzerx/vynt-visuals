@@ -7,11 +7,13 @@ import org.lwjgl.glfw.GLFW;
 
 public class VyntScreen extends Screen {
     private static final int W = 390, H = 224, SIDE = 92;
-    private static final String[] TABS = {"Интерфейс", "Игрок", "Бой", "Темы"};
-    private static final int[][] MODULES = {{0, 1, 2, 3, 11}, {4, 5, 8, 9}, {6, 7, 10}, {}};
+    private static final String[] TABS = {"Интерфейс", "Игрок", "Бой", "Темы", "Профили", "Мир"};
+    private static final int[][] MODULES = {{0, 1, 2, 3, 11}, {4, 5, 8, 9, 12}, {6, 7, 10}, {}, {}, {}};
     private static final String[] HINTS = {"Капсула HIKARY", "Аватар, FPS, пинг", "Позиция и скорость", "Часы в капсуле",
             "WASD и пробел", "Надетые вещи", "Свой крестик",
-            "Здоровье врага", "Эффекты и время", "Клики в секунду", "Частицы удара", "Скрыть ник и XYZ"};
+            "Здоровье врага", "Эффекты и время", "Клики в секунду", "Частицы удара", "Скрыть ник и XYZ", "27 слотов"};
+    private static final String[] SLOTS = {"Профиль 1", "Профиль 2", "Профиль 3"};
+    private static final String[] WORLD = {"Выключено", "Звёзды", "Сердечки", "Огоньки", "Кометы", "Метеориты"};
     private static final String[] COLOR_NAMES = {"Фиолетовый", "Голубой", "Зелёный", "Розовый", "Красный", "Оранжевый"};
     private static int tab;
     private final float[] knob = new float[HINTS.length];
@@ -96,12 +98,38 @@ public class VyntScreen extends Screen {
                 Ui.text(g, COLOR_NAMES[n], cx + 33, cy + 16, 0xFFEEEBF8);
             }
         }
+        if (tab >= 4) {
+            String[] labels = tab == 4 ? SLOTS : WORLD;
+            for (int n = 0; n < labels.length; n++) {
+                int cx = cardX(n), cy = cardY(n);
+                boolean active = tab == 5 && VyntVisuals.config.getProperty("world", "0").equals(String.valueOf(n));
+                round(g, cx, cy, 140, 40, 7, inside(mx, my, cx, cy, 140, 40) ? 0xFF1E1B29 : 0xFF15131D);
+                Ui.text(g, labels[n], cx + 10, cy + 9, active ? accent : 0xFFEEEBF8);
+                if (tab == 4) text(g, "ЛКМ загрузить, ПКМ сохранить", cx + 10, cy + 25, 0.7f, 0xFF6E6885);
+            }
+        }
         g.pose().popPose();
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (tab == 4) {
+            for (int n = 0; n < SLOTS.length; n++) {
+                if (inside(mx, my, cardX(n), cardY(n), 140, 40)) {
+                    VyntVisuals.profile(n, button == 1);
+                    return true;
+                }
+            }
+        }
         if (button != 0) return false;
+        if (tab == 5) {
+            for (int n = 0; n < WORLD.length; n++) {
+                if (inside(mx, my, cardX(n), cardY(n), 140, 40)) {
+                    VyntVisuals.set("world", String.valueOf(n));
+                    return true;
+                }
+            }
+        }
         for (int i = 0; i < TABS.length; i++) {
             if (inside(mx, my, left() + 6, tabY(i), SIDE - 12, 19)) {
                 tab = i;

@@ -9,9 +9,11 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Гладкие фигуры в пикселях экрана и свой шрифт. */
 final class Ui {
+    static float zoom = 1;
+
     /** Сглаживание по каждому пикселю экрана: одинаково чётко на любом разрешении. */
     static void box(GuiGraphics g, float x, float y, float w, float h, float r, int color) {
-        float s = (float) Minecraft.getInstance().getWindow().getGuiScale();
+        float s = (float) Minecraft.getInstance().getWindow().getGuiScale() * zoom;
         int pw = Math.round(w * s), ph = Math.round(h * s);
         int pr = Math.min(Math.round(r * s), Math.min(pw, ph) / 2);
         int alpha = color >>> 24, rgb = color & 0xFFFFFF;
@@ -42,7 +44,7 @@ final class Ui {
 
     /** Круглое лицо из скина, вместе со слоем шляпы. */
     static void face(GuiGraphics g, ResourceLocation skin, int x, int y, int size) {
-        float s = (float) Minecraft.getInstance().getWindow().getGuiScale();
+        float s = (float) Minecraft.getInstance().getWindow().getGuiScale() * zoom;
         int d = Math.round(size * s);
         double r = d / 2.0;
         g.pose().pushPose();

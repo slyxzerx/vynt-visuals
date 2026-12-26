@@ -19,7 +19,7 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 public class VyntVisuals implements ClientModInitializer {
-    static final String[] NAMES = {"Логотип", "Профиль", "Координаты", "Время", "Клавиши", "Броня", "Прицел", "Цель", "Зелья", "CPS", "Удары", "Стример"};
+    static final String[] NAMES = {"Логотип", "Профиль", "Координаты", "Время", "Клавиши", "Броня", "Прицел", "Цель", "Зелья", "CPS", "Удары", "Стример", "Инвентарь"};
     static final int[] COLORS = {0xFF8B5CF6, 0xFF4FD8EB, 0xFF4ADE80, 0xFFF472B6, 0xFFFF5C74, 0xFFFFB347};
     static final Properties config = new Properties();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("vyntvisuals.properties");
@@ -42,6 +42,27 @@ public class VyntVisuals implements ClientModInitializer {
             config.store(out, "HIKARY Visuals");
         } catch (IOException e) {
             System.err.println("VYNT: настройки не сохранены: " + e.getMessage());
+        }
+    }
+
+    static void profile(int slot, boolean save) {
+        Path path = FILE.resolveSibling("hikary-profile-" + slot + ".properties");
+        try {
+            if (save) {
+                try (var out = Files.newOutputStream(path)) {
+                    config.store(out, "HIKARY");
+                }
+            } else if (Files.exists(path)) {
+                var next = new Properties();
+                try (var in = Files.newInputStream(path)) {
+                    next.load(in);
+                }
+                config.clear();
+                config.putAll(next);
+                set("color", config.getProperty("color", "0"));
+            }
+        } catch (IOException e) {
+            System.err.println("HIKARY: профиль не обработан: " + e.getMessage());
         }
     }
 
@@ -71,7 +92,7 @@ public class VyntVisuals implements ClientModInitializer {
                 Hud.release();
                 return true;
             });
-            ScreenEvents.afterRender(screen).register((s, g, mx, my, delta) -> Hud.popup(g));
+            ScreenEvents.afterRender(screen).register((s, g, mx, my, delta) -> Hud.popup(g, mx));
             ScreenEvents.remove(screen).register(s -> Hud.close());
         });
     }
