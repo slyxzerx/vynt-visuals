@@ -162,15 +162,19 @@ final class Hud {
         String name = !live ? "Цель" : VyntVisuals.on(11) && target instanceof net.minecraft.world.entity.player.Player
                 ? "Игрок" : target.getName().getString();
         float health = live ? target.getHealth() : 20, max = live ? target.getMaxHealth() : 20;
-        String hp = String.format("%.1f HP", health);
-        int w = Math.max(120, Ui.width(name) + Ui.width(hp) + 30);
-        int[] b = place(g, 7, w, 32, 0.6f, 0.62f);
-        Ui.box(g, b[0], b[1], w, 32, 9, bg(7));
-        Ui.text(g, name, b[0] + 10, b[1] + 7, ink(7));
-        Ui.text(g, hp, b[0] + w - 10 - Ui.width(hp), b[1] + 7, VyntVisuals.color());
-        Ui.box(g, b[0] + 10, b[1] + 21, w - 20, 5, 2.5f, 0x60808080);
+        String hp = String.format("%.1f / %.1f HP", health, max);
+        String details = live && VyntVisuals.on(20)
+                ? "Броня " + target.getArmorValue() + "  •  " + String.format("%.1fm", mc.player.distanceTo(target)) : "";
+        int w = Math.max(150, Math.max(Ui.width(name) + Ui.width(hp) + 30, Ui.width(details) + 20));
+        int h = details.isEmpty() ? 36 : 48;
+        int[] b = place(g, 7, w, h, 0.6f, 0.62f);
+        Ui.box(g, b[0], b[1], w, h, 9, bg(7));
+        Ui.text(g, name, b[0] + 10, b[1] + 6, ink(7));
+        Ui.text(g, hp, b[0] + w - 10 - Ui.width(hp), b[1] + 6, VyntVisuals.color());
+        Ui.box(g, b[0] + 10, b[1] + 20, w - 20, 5, 2.5f, 0x60808080);
         float part = Math.max(0, Math.min(1, health / Math.max(1, max)));
-        if (part > 0) Ui.box(g, b[0] + 10, b[1] + 21, (w - 20) * part, 5, 2.5f, VyntVisuals.color());
+        if (part > 0) Ui.box(g, b[0] + 10, b[1] + 20, (w - 20) * part, 5, 2.5f, VyntVisuals.color());
+        if (!details.isEmpty()) Ui.text(g, details, b[0] + 10, b[1] + 32, 0xFFA49DBD);
         done(g);
     }
 
@@ -217,6 +221,7 @@ final class Hud {
         if (VyntVisuals.on(9)) pill(g, 9, "time", cps + " CPS", 0.02f, 0.72f);
         if (VyntVisuals.on(7)) target(g, editing);
         if (VyntVisuals.on(8)) effects(g, p, editing);
+        PulseFeatures.render(g);
         if (VyntVisuals.on(12)) {
             int[] b = place(g, 12, 170, 62, 0.99f, 0.97f);
             Ui.box(g, b[0], b[1], b[2], b[3], 8, bg(12));

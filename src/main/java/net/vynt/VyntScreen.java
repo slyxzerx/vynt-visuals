@@ -6,12 +6,13 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 public class VyntScreen extends Screen {
-    private static final int W = 390, H = 224, SIDE = 92;
-    private static final String[] TABS = {"Интерфейс", "Игрок", "Бой", "Темы", "Профили", "Мир", "Небо"};
-    private static final int[][] MODULES = {{0, 1, 2, 3, 11}, {4, 5, 8, 9, 12}, {6, 7, 10, 13, 14, 15, 16}, {}, {}, {}, {}};
+    private static final int W = 390, H = 248, SIDE = 92;
+    private static final String[] TABS = {"Интерфейс", "Игрок", "Бой", "Темы", "Профили", "Мир", "Небо", "Pulse FX"};
+    private static final int[][] MODULES = {{0, 1, 2, 3, 11}, {4, 5, 8, 9, 12}, {6, 7, 10, 13, 14, 15, 16}, {}, {}, {}, {}, {17, 18, 19, 20, 22}};
     private static final String[] HINTS = {"Капсула HIKARY", "Аватар, FPS, пинг", "Позиция и скорость", "Часы в капсуле",
             "WASD и пробел", "Надетые вещи", "Свой крестик",
-            "Здоровье врага", "Эффекты и время", "Клики в секунду", "Частицы удара", "Скрыть ник и XYZ", "27 слотов", "ПКМ: сменить вид", "Круг от прыжка", "След за вами", "Цифры урона"};
+            "Здоровье врага", "Эффекты и время", "Клики в секунду", "Частицы удара", "Скрыть ник и XYZ", "27 слотов", "ПКМ: сменить вид", "Круг от прыжка", "След за вами", "Цифры урона",
+            "Метка подтверждения попадания", "Пульс при низком HP", "Эффект устранения цели", "Броня и дистанция цели", "Раздвижной прицел"};
     private static final String[] SLOTS = {"Профиль 1", "Профиль 2", "Профиль 3"};
     private static final String[] WORLD = {"Выключено", "Кубики", "Сердечки", "Звёзды", "Точки", "Кометы", "Метеориты", "Космос"};
     private static final String[] COLOR_NAMES = {"Фиолетовый", "Голубой", "Зелёный", "Розовый", "Красный", "Оранжевый"};
@@ -116,7 +117,7 @@ public class VyntScreen extends Screen {
                 Ui.text(g, COLOR_NAMES[n], cx + 33, cy + 16, 0xFFEEEBF8);
             }
         }
-        if (tab >= 4) {
+        if (tab >= 4 && tab <= 6) {
             String[] labels = tab == 4 ? SLOTS : tab == 5 ? WORLD : new String[]{
                     "Небо: " + Sky.NAMES[Math.floorMod(Sky.index("sky", 0), Sky.NAMES.length)],
                     "Туман: " + Sky.NAMES[Math.floorMod(Sky.index("fog", 0), Sky.NAMES.length)],
