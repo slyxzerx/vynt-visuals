@@ -13,7 +13,7 @@ public class VyntScreen extends Screen {
             "WASD и пробел", "Надетые вещи", "Свой крестик",
             "Здоровье врага", "Эффекты и время", "Клики в секунду", "Частицы удара", "Скрыть ник и XYZ", "27 слотов", "ПКМ: сменить вид", "Круг от прыжка", "След за вами", "Цифры урона"};
     private static final String[] SLOTS = {"Профиль 1", "Профиль 2", "Профиль 3"};
-    private static final String[] WORLD = {"Выключено", "Кубики", "Сердечки", "Звёзды", "Точки", "Кометы", "Метеориты"};
+    private static final String[] WORLD = {"Выключено", "Кубики", "Сердечки", "Звёзды", "Точки", "Кометы", "Метеориты", "Космос"};
     private static final String[] COLOR_NAMES = {"Фиолетовый", "Голубой", "Зелёный", "Розовый", "Красный", "Оранжевый"};
     private static int tab;
     private final float[] knob = new float[HINTS.length];
@@ -29,7 +29,7 @@ public class VyntScreen extends Screen {
         Ui.box(g, x, y, w, h, r, color);
     }
 
-    boolean covers(double mx, double my) { return inside(mx, my, left(), top(), W, H); }
+    boolean covers(double mx, double my) { return inside(mx, my, left(), top(), W, H) || inside(mx, my, left(), barY(), 395, 18); }
     private int left() { return (width - W) / 2; }
     private int top() { return (height - H) / 2; }
     private int cardX(int n) { return left() + SIDE + 8 + (n % 2) * 146; }
@@ -47,6 +47,14 @@ public class VyntScreen extends Screen {
         Ui.text(g, s, 0, 0, color);
         g.pose().popPose();
     }
+
+    private String[] bar() {
+        return new String[]{Sky.index("visuals", 1) == 1 ? "Визуалы: вкл" : "Визуалы: выкл",
+                World.THEMES[Math.floorMod(Sky.index("theme", 0), World.THEMES.length)],
+                "Кол-во " + Sky.index("count", 40), "Скорость " + Sky.index("speed", 100) + "%", "Случайно"};
+    }
+
+    private int barY() { return Math.max(2, top() - 23); }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
@@ -66,6 +74,15 @@ public class VyntScreen extends Screen {
         g.fill(x + SIDE, y + 1, x + SIDE + 1, y + H - 1, 0x18FFFFFF);
         g.fill(x + SIDE, y + 30, x + W - 1, y + 31, 0x18FFFFFF);
 
+        String[] chips = bar();
+        for (int n = 0; n < chips.length; n++) {
+            int bx = x + n * 79;
+            boolean hover = inside(mx, my, bx, barY(), 74, 18);
+            round(g, bx, barY(), 74, 18, 7, hover ? 0xE62A2440 : 0xD012101C);
+            if (hover) round(g, bx + 18, barY() + 16, 38, 2, 1, accent);
+            text(g, chips[n], bx + 6, barY() + 6, 0.8f, 0xFFEEEBF8);
+        }
+        text(g, "Частиц: " + World.active(), x + SIDE + 100, y + 13, 0.75f, 0xFF8A849E);
         text(g, "HIKARY", x + 16, y + 12, 1.6f, accent);
         text(g, "Разделы", x + 10, y + 40, 0.75f, 0xFF6E6885);
         for (int i = 0; i < TABS.length; i++) {
@@ -134,6 +151,20 @@ public class VyntScreen extends Screen {
             }
         }
         if (button != 0) return false;
+        for (int n = 0; n < 5; n++) {
+            if (!inside(mx, my, left() + n * 79, barY(), 74, 18)) continue;
+            var random = new java.util.Random();
+            if (n == 0) VyntVisuals.set("visuals", String.valueOf(1 - Sky.index("visuals", 1)));
+            if (n == 1) VyntVisuals.set("theme", String.valueOf((Sky.index("theme", 0) + 1) % World.THEMES.length));
+            if (n == 2) VyntVisuals.set("count", String.valueOf(Sky.index("count", 40) >= 80 ? 20 : Sky.index("count", 40) + 20));
+            if (n == 3) VyntVisuals.set("speed", String.valueOf(Sky.index("speed", 100) >= 200 ? 50 : Sky.index("speed", 100) + 50));
+            if (n == 4) {
+                VyntVisuals.set("theme", String.valueOf(random.nextInt(World.THEMES.length)));
+                VyntVisuals.set("world", String.valueOf(1 + random.nextInt(7)));
+                VyntVisuals.set("esp", String.valueOf(random.nextInt(World.STYLES.length)));
+            }
+            return true;
+        }
         if (tab == 6) {
             for (int n = 0; n < 3; n++) {
                 if (!inside(mx, my, cardX(n), cardY(n), 140, 40)) continue;

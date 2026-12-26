@@ -208,9 +208,11 @@ final class Hud {
         if (VyntVisuals.on(1)) profile(g, p);
         if (VyntVisuals.on(2)) pill(g, 2, "xyz", VyntVisuals.on(11) ? "скрыты" : p.getBlockX() + "  " + p.getBlockY() + "  " + p.getBlockZ(), 0.5f, 0.11f);
         if (VyntVisuals.on(3)) pill(g, 3, "time", LocalTime.now().format(CLOCK), 0.8f, 0.02f);
-        World.render(g);
-        Effects.render(g);
-        if (VyntVisuals.on(13)) World.esp(g);
+        if (Sky.index("visuals", 1) == 1) {
+            World.render(g);
+            Effects.render(g);
+            if (VyntVisuals.on(13)) World.esp(g);
+        }
         int cps = Extra.cps();
         if (VyntVisuals.on(9)) pill(g, 9, "time", cps + " CPS", 0.02f, 0.72f);
         if (VyntVisuals.on(7)) target(g, editing);
