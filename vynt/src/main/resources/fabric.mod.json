@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "vynt",
+  "version": "0.1.0",
+  "name": "Vynt Visuals",
+  "environment": "client",
+  "entrypoints": { "client": ["vynt.VyntClient"] },
+  "depends": { "minecraft": "1.21.11", "fabric-api": "*" }
+}
