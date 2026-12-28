@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "pulsevisuals",
+  "version": "${version}",
+  "name": "Pulse Visuals Clone",
+  "description": "Client-side PvP visual effects: hit particles, target HUD, damage numbers, trajectory arcs. VISUAL ONLY — no hitbox, reach, damage or speed changes. Shows only information already available to the vanilla client.",
+  "authors": [ "example" ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/pulsevisuals/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.example.pulsevisuals.PulseVisualsClient"
+    ],
+    "modmenu": [
+      "com.example.pulsevisuals.config.PulseVisualsModMenu"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "pulsevisuals.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "yet_another_config_lib_v3": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}

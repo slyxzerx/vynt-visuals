@@ -1,0 +1,73 @@
+plugins {
+    // Loom 1.14 — актуальная ветка для разработки под Minecraft 1.21.11
+    id 'fabric-loom' version '1.14-SNAPSHOT'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    // YACL
+    maven { url = 'https://maven.isxander.dev/releases' }
+    // ModMenu
+    maven { url = 'https://maven.terraformersmc.com/releases' }
+    mavenCentral()
+}
+
+// Чисто клиентский мод: разделяем source sets, чтобы Loom
+// физически не дал случайно обратиться к серверным классам.
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        pulsevisuals {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    // Официальные Mojang mappings: рекомендация Fabric для 1.21.11+
+    // (Yarn прекращает обновляться после 1.21.11)
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Конфиг-GUI
+    modImplementation "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+
+    // ModMenu — для кнопки Configure; в рантайме у игрока опционален
+    modImplementation "com.terraformersmc:modmenu:${project.modmenu_version}"
+}
+
+processResources {
+    inputs.property 'version', project.version
+
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+    from('LICENSE') {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
